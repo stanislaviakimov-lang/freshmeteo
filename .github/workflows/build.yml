@@ -15,7 +15,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare Android SDK (preinstalled, JDK 17)
+      - name: Prepare Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -32,8 +32,6 @@ jobs:
             cp -r /tmp/clt/cmdline-tools/. "$SDK/cmdline-tools/latest/"
             SDKMAN="$SDK/cmdline-tools/latest/bin/sdkmanager"
           fi
-          echo "Using $SDKMAN"
-          java -version
           yes | "$SDKMAN" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SDKMAN" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
@@ -46,26 +44,55 @@ jobs:
       - name: Build debug APK
         shell: bash
         run: |
-          set -o pipefail
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build-debug.log
+          set +e
+          report() {
+            f="$1"
+            echo "############ FAILURE REPORT: $f ############"
+            awk '/\* What went wrong:/{p=1} p{print} /^\* Try:/{if(p) exit}' "$f"
+            echo "---------------- errors ----------------"
+            grep -nE "error:|AAPT:|Caused by:|Execution failed for task|OutOfMemory|Could not resolve|Could not find" "$f" | head -n 60
+            echo "-------------- last 40 lines --------------"
+            tail -n 40 "$f"
+            echo "#############################################"
+            {
+              echo "## ❌ Build failed: $f"
+              echo '```'
+              awk '/\* What went wrong:/{p=1} p{print} /^\* Try:/{if(p) exit}' "$f"
+              grep -E "error:|AAPT:|Caused by:|Execution failed for task" "$f" | head -n 40
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          gradle assembleDebug --no-daemon --stacktrace --console=plain > build-debug.log 2>&1
+          CODE=$?
+          if [ $CODE -ne 0 ]; then report build-debug.log; else tail -n 6 build-debug.log; fi
+          exit $CODE
 
       - name: Build release APK
         if: always()
         shell: bash
         run: |
-          set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build-release.log
-
-      - name: Error summary
-        if: failure()
-        shell: bash
-        run: |
-          for f in build-debug.log build-release.log; do
-            [ -f "$f" ] || continue
-            echo "===================== $f ====================="
-            grep -n -B 2 -A 30 "What went wrong" "$f" | head -n 160 || true
-            grep -n -E "error:|Caused by:|Execution failed for task|AAPT:|e: " "$f" | head -n 80 || true
-          done
+          set +e
+          report() {
+            f="$1"
+            echo "############ FAILURE REPORT: $f ############"
+            awk '/\* What went wrong:/{p=1} p{print} /^\* Try:/{if(p) exit}' "$f"
+            echo "---------------- errors ----------------"
+            grep -nE "error:|AAPT:|Caused by:|Execution failed for task|OutOfMemory|Could not resolve|Could not find" "$f" | head -n 60
+            echo "-------------- last 40 lines --------------"
+            tail -n 40 "$f"
+            echo "#############################################"
+            {
+              echo "## ❌ Build failed: $f"
+              echo '```'
+              awk '/\* What went wrong:/{p=1} p{print} /^\* Try:/{if(p) exit}' "$f"
+              grep -E "error:|AAPT:|Caused by:|Execution failed for task" "$f" | head -n 40
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          gradle assembleRelease --no-daemon --stacktrace --console=plain > build-release.log 2>&1
+          CODE=$?
+          if [ $CODE -ne 0 ]; then report build-release.log; else tail -n 6 build-release.log; fi
+          exit $CODE
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -77,7 +104,7 @@ jobs:
           if-no-files-found: warn
 
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: build-logs
           path: build-*.log
