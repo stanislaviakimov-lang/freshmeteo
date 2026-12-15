@@ -2,26 +2,36 @@ apply plugin: 'com.android.application'
 
 android {
     namespace 'com.stanislav.meteo'
-    compileSdk 33
-    buildToolsVersion "33.0.2"
+    compileSdk 34
+    buildToolsVersion "34.0.0"
+
     defaultConfig {
         applicationId "com.stanislav.meteo"
-        minSdk 24
-        targetSdk 33
-        versionCode 2
-        versionName "1.1"
+        minSdk 24          // Android 7.0 — устройство пользователя
+        targetSdk 34
+        versionCode 3
+        versionName "1.2"
     }
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.debug   // APK сразу устанавливается
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+        encoding 'UTF-8'   // кириллица в исходниках
     }
-    lint { abortOnError false }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
 }
+
+// Никаких зависимостей: только framework API, доступные на Android 7.
 dependencies { }
