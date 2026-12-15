@@ -1,0 +1,18 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:navigationBarColor">@color/black</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorAccent">#FF5FC8</item>
+    </style>
+    <style name="StationScroll">
+        <item name="android:scrollbarThumbHorizontal">@drawable/scroll_thumb</item>
+        <item name="android:scrollbarTrackHorizontal">@drawable/scroll_track</item>
+        <item name="android:scrollbarThumbVertical">@drawable/scroll_thumb</item>
+        <item name="android:scrollbarTrackVertical">@drawable/scroll_track</item>
+        <item name="android:scrollbarSize">4dp</item>
+        <item name="android:fadeScrollbars">false</item>
+        <item name="android:scrollbars">horizontal|vertical</item>
+    </style>
+</resources>
