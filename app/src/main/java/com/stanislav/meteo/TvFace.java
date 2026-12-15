@@ -5,6 +5,7 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import java.util.Calendar;
+import java.util.Locale;
 import java.util.Random;
 
 /** «Кот у окна» внутри старого CRT-телевизора. */
@@ -18,9 +19,16 @@ public class TvFace implements Face {
     public void draw(Canvas c,float w,float h,long t,Prefs p,Weather wx){
         Paint P=Art.P; P.setStyle(Paint.Style.FILL); P.setShader(null); P.setAlpha(255);
         float u=h/100f, sp=p.spd();
+        // антенны (рисуем вверх от точки крепления)
         P.setColor(0xFF3A2718);
-        c.save(); c.translate(0.30f*w,0.05f*h); c.rotate(-24); c.drawRect(0,0,u*0.8f,-h*0.06f,P); c.restore();
-        c.save(); c.translate(0.34f*w,0.05f*h); c.rotate(20); c.drawRect(0,0,u*0.8f,-h*0.05f,P); c.restore();
+        c.save(); c.translate(0.30f*w,0.06f*h); c.rotate(-24);
+        c.drawRect(-u*0.4f,-h*0.055f,u*0.4f,0,P);
+        P.setColor(0xFF5A4030); c.drawCircle(0,-h*0.055f,u*0.9f,P); c.restore();
+        P.setColor(0xFF3A2718);
+        c.save(); c.translate(0.34f*w,0.06f*h); c.rotate(20);
+        c.drawRect(-u*0.4f,-h*0.045f,u*0.4f,0,P);
+        P.setColor(0xFF5A4030); c.drawCircle(0,-h*0.045f,u*0.9f,P); c.restore();
+        // корпус
         P.setColor(0xFF4A3320); c.drawRoundRect(0.015f*w,0.03f*h,0.985f*w,0.97f*h,u*3,u*3,P);
         P.setColor(0xFF6B4A2F); c.drawRoundRect(0.025f*w,0.05f*h,0.975f*w,0.95f*h,u*2.5f,u*2.5f,P);
         float sx=0.05f*w, sy=0.09f*h, sw=0.66f*w, sh=0.80f*h;
@@ -44,7 +52,7 @@ public class TvFace implements Face {
         Pixel.text(c,"AV-1",sx+sw*0.04f,sy+sh*0.05f,u*0.8f,0xFF63F58A,0);
         Calendar cal=Calendar.getInstance();
         int hh=cal.get(Calendar.HOUR_OF_DAY); if(!p.h24){ hh=hh%12; if(hh==0)hh=12; }
-        Pixel.text(c,String.format("%02d:%02d",hh,cal.get(Calendar.MINUTE)),sx+sw*0.96f,sy+sh*0.05f,u*0.9f,0xFF63F58A,2);
+        Pixel.text(c,String.format(Locale.US,"%02d:%02d",hh,cal.get(Calendar.MINUTE)),sx+sw*0.96f,sy+sh*0.05f,u*0.9f,0xFF63F58A,2);
         Pixel.weather(c,Weather.kind(wx.code),sx+sw*0.80f,sy+sh*0.20f,u*1.1f);
         Pixel.text(c,Weather.fmt(wx.temp)+"°",sx+sw*0.96f,sy+sh*0.26f,u*1.0f,0xFF7FE7FF,2);
         Pixel.fitText(c,Weather.shortCond(wx.code),sx+sw*0.96f,sy+sh*0.36f,sw*0.24f,u*0.6f,0xFF7FE7FF,2);
@@ -75,9 +83,10 @@ public class TvFace implements Face {
         Path gl=new Path(); gl.moveTo(sx+sw*0.05f,sy); gl.lineTo(sx+sw*0.3f,sy); gl.lineTo(sx+sw*0.1f,sy+sh); gl.lineTo(sx,sy+sh); gl.close();
         c.drawPath(gl,P);
         c.restore();
+        // правая панель
         float px3=0.74f*w;
         P.setColor(0xFF2A1C10); c.drawRoundRect(px3,0.09f*h,0.96f*w,0.90f*h,u*2,u*2,P);
-        Pixel.text(c,String.format("CH-%02d",channel),px3+0.02f*w,0.12f*h,u*0.8f,0xFF63F58A,0);
+        Pixel.text(c,String.format(Locale.US,"CH-%02d",channel),px3+0.02f*w,0.12f*h,u*0.8f,0xFF63F58A,0);
         P.setColor(0xFF111111); c.drawRoundRect(px3+0.015f*w,0.17f*h,0.945f*w,0.26f*h,u,u,P);
         Pixel.fitText(c,Weather.fmt(wx.temp)+"° "+Weather.shortCond(wx.code),0.85f*w,0.195f*h,0.17f*w,u*0.62f,0xFF7FE7FF,1);
         for(int k=0;k<2;k++){
@@ -92,6 +101,7 @@ public class TvFace implements Face {
         Pixel.text(c,"МЕТЕО-ТВ",0.85f*w,0.72f*h,u*0.6f,0xFFD9C9A8,1);
         Pixel.text(c,"СССР · 1987",0.85f*w,0.78f*h,u*0.5f,0xFF8A7A5A,1);
         P.setColor(0xFFFF3B3B); c.drawCircle(0.945f*w,0.855f*h,u*0.9f,P);
+        // бегущая строка-совет на корпусе
         String adv=Weather.upper(wx.advice()[1]);
         float pxs=u*0.7f, tw=Pixel.width(adv,pxs), gap=w*0.2f, period=tw+gap;
         float off=(t*0.05f*sp)%period;
