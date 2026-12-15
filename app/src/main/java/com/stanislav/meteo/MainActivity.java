@@ -151,18 +151,22 @@ public class MainActivity extends Activity {
         });
         l.addView(t); l.addView(s); return l;
     }
+    private void tintSwitch(Switch s,boolean on){
+        s.setThumbTintList(ColorStateList.valueOf(on? p.palA():0xFF8B8FA3));
+        s.setTrackTintList(ColorStateList.valueOf(on? ((p.palB()&0x00FFFFFF)|0x66000000):0x33FFFFFF));
+    }
     private LinearLayout sw(String label,boolean val,final BoolCb cb){
         LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER); l.setPadding(dp(8),0,dp(4),0);
         TextView t=new TextView(this); t.setText(label); t.setTextSize(9); t.setTextColor(0xFF8B8FA3);
         t.setGravity(Gravity.CENTER);
-        Switch s=new Switch(this); s.setChecked(val);
-        s.setThumbTintList(ColorStateList.valueOf(val? p.palA():0xFF8B8FA3));
-        s.setTrackTintList(ColorStateList.valueOf(val? (p.palB()&0x66FFFFFF):0x33FFFFFF));
+        final Switch s=new Switch(this);
+        s.setChecked(val);
+        tintSwitch(s,val);
         s.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){
             public void onCheckedChanged(CompoundButton b,boolean v){
                 cb.set(v); p.save(); view.invalidate();
-                b.setThumbTintList(ColorStateList.valueOf(v? p.palA():0xFF8B8FA3));
+                tintSwitch(s,v);
             }
         });
         l.addView(t); l.addView(s); return l;
