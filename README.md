@@ -33,9 +33,15 @@ Open-Meteo (без API-ключа). При отсутствии сети — д�
 Кэш последнего ответа сохраняется локально.
 
 ## Совместимость с Android 7
-- minSdk 24, targetSdk 33, Java 8, AGP 7.4.2 / Gradle 7.6.3 / JDK 11.
+- minSdk 24, targetSdk 34, Java 8 (исходники), сборка: AGP 8.5.2 / Gradle 8.7 / JDK 17.
 - Нет `SeekBar.getMin()` (API 26), нет `java.time`, нет WebView/Chrome-зависимостей.
 - Шрифт — собственный пиксельный 5×7 с кириллицей, рисуется прямоугольниками (без ассетов).
 - Иконка — VectorDrawable + adaptive-icon для API 26+.
 - TLS 1.2 для HTTPS на API 24, таймауты и fallback на демо-данные.
 - Экран не гаснет (FLAG_KEEP_SCREEN_ON), immersive-режим, ландшафтная ориентация.
+
+## Сборка CI: почему JDK 17
+Android cmdline-tools (версии 16.0+ и preinstalled 20.0) требуют JDK 17+, поэтому
+`android-actions/setup-android` c JDK 11 падает на `sdkmanager --licenses`.
+Workflow использует уже установленный в раннере SDK и JDK 17 для sdkmanager и для AGP 8.
+На само приложение это не влияет: APK по-прежнему ставится на Android 7 (minSdk 24).
