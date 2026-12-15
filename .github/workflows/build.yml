@@ -18,7 +18,7 @@ jobs:
       - name: Prepare Android SDK (preinstalled, JDK 17)
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           if [ ! -d "$SDK" ]; then echo "Android SDK not found at $SDK"; exit 1; fi
           SDKMAN=""
@@ -26,7 +26,6 @@ jobs:
             if [ -x "$c" ]; then SDKMAN="$c"; break; fi
           done
           if [ -z "$SDKMAN" ]; then
-            echo "sdkmanager not found — installing cmdline-tools"
             curl -sSLo /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
             mkdir -p /tmp/clt "$SDK/cmdline-tools/latest"
             unzip -q /tmp/clt.zip -d /tmp/clt
@@ -44,12 +43,42 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build APK
-        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build-debug.log
+
+      - name: Build release APK
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build-release.log
+
+      - name: Error summary
+        if: failure()
+        shell: bash
+        run: |
+          for f in build-debug.log build-release.log; do
+            [ -f "$f" ] || continue
+            echo "===================== $f ====================="
+            grep -n -B 2 -A 30 "What went wrong" "$f" | head -n 160 || true
+            grep -n -E "error:|Caused by:|Execution failed for task|AAPT:|e: " "$f" | head -n 80 || true
+          done
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: MeteoStation-APK
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-logs
+          path: build-*.log
+          if-no-files-found: warn
